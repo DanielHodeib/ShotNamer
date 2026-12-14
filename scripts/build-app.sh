@@ -19,5 +19,8 @@ cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 # SHOTNAMER_SIGN_IDENTITY: a code-signing certificate name (e.g. a self-signed one from Keychain Access).
 # With one fixed identity, macOS keeps Accessibility/Automation grants across updates. Default "-" = ad-hoc:
 # the identity changes per build, so those grants reset after every install or update.
-codesign --force --sign "${SHOTNAMER_SIGN_IDENTITY:--}" "$APP"
+IDENTITY="${SHOTNAMER_SIGN_IDENTITY:-}"
+# No identity given: use the local self-signed certificate if the keychain has one, else ad-hoc.
+[ -n "$IDENTITY" ] || { security find-certificate -c "ShotNamer Local Signing" >/dev/null 2>&1 && IDENTITY="ShotNamer Local Signing" || IDENTITY="-"; }
+codesign --force --sign "$IDENTITY" "$APP"
 echo "Built $APP"
