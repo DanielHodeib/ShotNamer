@@ -51,9 +51,11 @@ final class AppModel: ObservableObject {
 
         if UserDefaults.standard.bool(forKey: "useTitle"), !WindowTitle.isTrusted { WindowTitle.requestPermission() }
         // Sample the focused window title once a second so the right one is known at capture time.
-        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+        let timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        timer.tolerance = 0.5 // lets macOS batch the wake-ups with other work: saves battery
+
 
         Redactor.purgeBackups(in: backupDir) // originals hold the redacted secrets: keep them 7 days only
         startWatching()
@@ -78,7 +80,7 @@ final class AppModel: ObservableObject {
         guard ticks % 10 == 0 else { return }
         // The save location can change in the ⌘⇧5 options; a failed start (no permission yet) is retried.
         let now = fixedFolder ? folder : Renamer.screenshotFolder()
-        if now != folder { folder = now; startWatching() } else if watcher == nil { startWatching() }
+        if now != folder { folder = now; startWatching() } else if watcher?.isAlive != true { startWatching() } // never started, or the folder vanished
         if ticks % 3600 == 0 { Redactor.purgeBackups(in: backupDir) } // hourly: the app can run for weeks
     }
 
