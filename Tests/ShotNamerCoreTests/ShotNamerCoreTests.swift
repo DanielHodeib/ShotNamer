@@ -662,3 +662,16 @@ import CoreVideo
         #expect(!FileManager.default.fileExists(atPath: mov.path))
     }
 }
+
+@Suite struct OCRHelperTests {
+    @Test func wireFormatKeepsSensitiveBoxes() throws {
+        let box = CGRect(x: 0.5, y: 0.4, width: 0.3, height: 0.2)
+        let line = TextLine(text: "Contact max@example.com", y: 0.5, height: 0.2, rect: CGRect(x: 0.1, y: 0.4, width: 0.7, height: 0.2),
+                            confidence: 0.9, boxFor: { _ in box })
+        let back = try JSONDecoder().decode([TextRecognizer.WireLine].self,
+                                            from: JSONEncoder().encode([TextRecognizer.WireLine(line)]))[0].line
+        #expect(back.text == line.text && back.confidence == 0.9)
+        let regions = Redactor.regions(in: [back])
+        #expect(regions.count == 1 && regions[0].rect == box)
+    }
+}

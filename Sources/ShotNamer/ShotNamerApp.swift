@@ -1,6 +1,5 @@
 import SwiftUI
 
-@main
 struct ShotNamerApp: App {
     @StateObject private var model = AppModel()
     @AppStorage("paused") private var paused = false
